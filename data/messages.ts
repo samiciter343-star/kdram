@@ -1,5 +1,4 @@
-import type { Language } from "./catalog";
-
+import type { Language } from "@/types/catalog";
 export const messages = {
   ru: {
     lead: "Сериал за минуту. Смотрите с телефона.", all: "Все", fam: "Семья", rom: "Романтика", thr: "Триллер", newt: "Новинка", watch: "Смотреть", free: "Все серии бесплатно", eps: "{n} серий", note: "Все серии доступны бесплатно.", ep: "Серия", of: "Серия {n} из {m}", hint: "Справа: дальше · слева: назад · в центре: пауза · свайп вверх",
