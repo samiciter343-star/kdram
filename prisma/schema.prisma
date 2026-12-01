@@ -1,0 +1,56 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SeriesStatus {
+  draft
+  published
+}
+
+enum EpisodeStatus {
+  uploading
+  processing
+  ready
+  failed
+}
+
+model Series {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique
+  status SeriesStatus @default(draft)
+  genre       String
+  coverUrl    String?
+
+  titleRu       String
+  titleKk       String
+  descriptionRu String   @db.Text
+  descriptionKk String   @db.Text
+  episodes Episode[]
+  @@index([status, genre])
+}
+
+model Episode {
+  id              String   @id @default(uuid()) @db.Uuid
+  seriesId        String   @db.Uuid
+  number          Int
+  status EpisodeStatus @default(uploading)
+  videoAssetId    String?
+  durationSeconds Int?
+
+  titleRu         String
+  titleKk         String
+  descriptionRu   String   @db.Text
+  descriptionKk   String   @db.Text
+  series Series @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  @@unique([seriesId, number])
+}
