@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useRouter } from "next/navigation";
 import { messages } from "@/data/messages";
 import type { Genre, Language, Series as ApiSeries } from "@/types/catalog";
 
@@ -43,10 +44,12 @@ function toPlayerSeries(item: ApiSeries): PlayerSeries {
 }
 
 export default function MicroDramaApp() {
+  const router = useRouter();
   const [language, setLanguage] = useState<Language>("ru");
   const [filter, setFilter] = useState<"all" | Genre>("all");
   const [current, setCurrent] = useState<PlayerSeries | null>(null);
   const [dbSeries, setDbSeries] = useState<ApiSeries[]>([]);
+  const [catalogLanguage, setCatalogLanguage] = useState<Language>("ru");
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [episode, setEpisode] = useState(0);
@@ -86,7 +89,7 @@ export default function MicroDramaApp() {
 
         if (!cancelled) {
           setDbSeries(data);
-          console.log("Каталог из базы данных:", data);
+          setCatalogLanguage(language);
         }
       } catch (error) {
         console.error("Не удалось загрузить каталог:", error);
@@ -106,6 +109,38 @@ export default function MicroDramaApp() {
       cancelled = true;
     };
   }, [language]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedSlug = params.get("play");
+    if (!requestedSlug || dbSeries.length === 0) return;
+
+    const requestedLanguage = params.get("lang");
+    if ((requestedLanguage === "ru" || requestedLanguage === "kk") && requestedLanguage !== language) {
+      setLanguage(requestedLanguage);
+      return;
+    }
+    if (catalogLanguage !== language) return;
+
+    const item = dbSeries.find((series) => series.slug === requestedSlug);
+    if (!item) return;
+
+    const requestedEpisode = Number.parseInt(params.get("episode") ?? "1", 10);
+    const lastEpisode = Math.max(0, item.episodes.length - 1);
+    const episodeIndex = Math.min(lastEpisode, Math.max(0, (Number.isFinite(requestedEpisode) ? requestedEpisode : 1) - 1));
+
+    openSeries(item);
+    setEpisode(episodeIndex);
+
+    params.delete("play");
+    params.delete("episode");
+    const remainingQuery = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ""}${window.location.hash}`,
+    );
+  }, [catalogLanguage, dbSeries, language]);
 
   useEffect(() => {
     try {
@@ -198,6 +233,10 @@ export default function MicroDramaApp() {
     setProgress(0);
     setHintVisible(true);
     window.setTimeout(() => setHintVisible(false), 3500);
+  }
+
+  function viewSeries(item: ApiSeries) {
+    router.push(`/series/${encodeURIComponent(item.slug)}?lang=${language}`);
   }
 
   function closePlayer() {
@@ -313,7 +352,7 @@ export default function MicroDramaApp() {
             id="feat"
             hidden={filter !== "all"}
             style={{ background: gradient(toPlayerSeries(featured)) }}
-            onClick={() => openSeries(featured)}
+            onClick={() => viewSeries(featured)}
           >
             <small>{text.newt}</small>
             <h2>{featured.title}</h2>
@@ -323,7 +362,7 @@ export default function MicroDramaApp() {
 
         <div className="grid" id="grid">
           {visibleSeries.map((item) => (
-            <button type="button" className="p" key={item.id} onClick={() => openSeries(item)}>
+            <button type="button" className="p" key={item.id} onClick={() => viewSeries(item)}>
               <div className="poster" style={{ background: gradient(toPlayerSeries(item)) }}>
                 {item.title}
               </div>
